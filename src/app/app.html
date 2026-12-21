@@ -1,0 +1,341 @@
+<div class="layout-wrapper">
+  <!-- Sakai-Inspired Sticky Topbar -->
+  <header class="layout-topbar">
+    <div class="layout-topbar-brand">
+      <button
+        type="button"
+        class="btn btn-ghost btn-sm mobile-menu-btn"
+        (click)="toggleSidebar()"
+        aria-label="Toggle navigation"
+      >
+        ☰
+      </button>
+      <span class="brand-mark">🌾</span>
+      <span>OCGC <span class="brand-sub">AgriBroker</span></span>
+    </div>
+
+    <div class="layout-topbar-actions">
+      <div class="theme-switcher" role="group" aria-label="Theme preset">
+        @for (theme of themes; track theme.id) {
+          <button
+            type="button"
+            class="theme-chip"
+            [class.is-active]="activeTheme() === theme.id"
+            (click)="setTheme(theme.id)"
+          >
+            {{ theme.label }}
+          </button>
+        }
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-sm" (click)="refreshAll()">
+        Refresh Live
+      </button>
+    </div>
+  </header>
+
+  <div class="layout-body">
+    <!-- Collapsible Sidebar -->
+    <aside class="layout-sidebar" [class.is-open]="sidebarOpen()">
+      @for (group of navGroups; track group.label) {
+        <nav class="flex flex-col gap-2">
+          <div class="layout-menu-section-title">{{ group.label }}</div>
+          @for (item of group.items; track item.id) {
+            <a
+              href="javascript:void(0)"
+              class="layout-menu-item"
+              [class.is-active]="activeNav() === item.id"
+              (click)="selectNav(item.id)"
+            >
+              <span class="nav-icon">{{ item.icon }}</span>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </nav>
+      }
+
+      <div class="sidebar-footer surface-card surface-card-compact">
+        <div class="text-xs font-semibold text-muted">THEME LAYER PREVIEW</div>
+        <div class="text-sm font-medium" style="margin-top: 4px;">
+          {{ activeTheme() }}
+        </div>
+        <div class="text-xs text-secondary" style="margin-top: 2px;">
+          CSS tokens from <code>src/styles/</code>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Workspace -->
+    <main class="layout-main">
+      <!-- Live Commodity Rate Ticker (Sample Preview Data) -->
+      <section class="quote-strip" aria-label="Sample commodity spot rates">
+        @for (quote of quotes; track quote.name) {
+          <div class="quote-pill">
+            <span class="font-medium">{{ quote.name }}</span>
+            <span class="quote-pill-price">{{ quote.price }}<span class="text-xs text-muted">{{ quote.unit }}</span></span>
+            <span [class]="quote.up ? 'quote-delta-up' : 'quote-delta-down'">
+              {{ quote.change }}
+            </span>
+          </div>
+        }
+      </section>
+
+      <!-- Page Header -->
+      <div class="page-header">
+        <div>
+          <h1>Broker Trade Desk</h1>
+          <p class="page-subtitle">
+            Sakai-inspired design layer preview connected to your NestJS + PostgreSQL backend
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="badge badge-neutral">Preview Theme: {{ activeTheme() }}</span>
+          <a href="#live-crud" class="btn btn-primary btn-sm">+ Add Live Item</a>
+        </div>
+      </div>
+
+      <!-- KPI Summary Row -->
+      <section class="grid-kpi">
+        <div class="kpi-card">
+          <span class="kpi-label">Active Crop Lots (Sample)</span>
+          <span class="kpi-value">42</span>
+          <span class="kpi-meta"><span class="badge badge-buy">+6 today</span> Across 9 mandis</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Traded Volume (Sample)</span>
+          <span class="kpi-value">1,840 <span class="text-sm text-muted">MT</span></span>
+          <span class="kpi-meta"><span class="badge badge-info">₹6.4 Cr</span> Gross value</span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Live DB Items (PostgreSQL)</span>
+          <span class="kpi-value">{{ items().length }}</span>
+          <span class="kpi-meta">Synced from <code>/api/items</code></span>
+        </div>
+
+        <div class="kpi-card">
+          <span class="kpi-label">Backend / DB Status</span>
+          @if (healthLoading()) {
+            <span class="kpi-value" style="font-size: 1.25rem;">Checking…</span>
+            <span class="kpi-meta"><span class="badge badge-warning">Connecting</span></span>
+          } @else if (health()?.status === 'ok') {
+            <span class="kpi-value" style="font-size: 1.25rem;">Connected</span>
+            <span class="kpi-meta">
+              <span class="badge badge-success">{{ health()?.databaseName || 'ocgc' }}</span>
+              PostgreSQL live
+            </span>
+          } @else {
+            <span class="kpi-value" style="font-size: 1.25rem;">Offline</span>
+            <span class="kpi-meta"><span class="badge badge-danger">Check backend</span></span>
+          }
+        </div>
+      </section>
+
+      <!-- Main 2-Column Broker Desk -->
+      <section class="grid-desk">
+        <!-- Left Column: Sample Market Lots Table + Live DB Items Table -->
+        <div class="flex flex-col gap-6">
+          <article class="surface-card">
+            <div class="surface-card-header">
+              <div>
+                <h3>Active Mandi Lots</h3>
+                <p class="text-xs text-muted">Sample broker table showing tabular pricing, grades & status chips</p>
+              </div>
+              <span class="badge badge-neutral">Sample Data</span>
+            </div>
+
+            <div class="toolbar" style="margin-bottom: var(--space-4);">
+              <span class="text-sm text-secondary">Showing <strong>4</strong> verified &amp; open lots</span>
+              <div class="flex gap-2">
+                <span class="badge badge-buy">Sell Offers</span>
+                <span class="badge badge-info">Buy RFQs</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="broker-table">
+                <thead>
+                  <tr>
+                    <th>Lot ID</th>
+                    <th>Commodity</th>
+                    <th>Side</th>
+                    <th>Mandi</th>
+                    <th class="col-num">Qty (MT)</th>
+                    <th class="col-num">Rate / qtl</th>
+                    <th class="col-num">Moisture</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (lot of sampleLots; track lot.id) {
+                    <tr>
+                      <td class="tabular-nums font-semibold">{{ lot.id }}</td>
+                      <td>
+                        <div class="font-medium">{{ lot.commodity }}</div>
+                        <div class="text-xs text-muted">{{ lot.grade }}</div>
+                      </td>
+                      <td>
+                        <span [class]="lot.side === 'Sell' ? 'badge badge-sell' : 'badge badge-buy'">
+                          {{ lot.side }}
+                        </span>
+                      </td>
+                      <td class="text-secondary">{{ lot.mandi }}</td>
+                      <td class="col-num">{{ lot.qtyMt }}</td>
+                      <td class="col-num font-semibold">{{ lot.rate }}</td>
+                      <td class="col-num text-secondary">{{ lot.moisture }}</td>
+                      <td>
+                        @if (lot.status === 'Verified') {
+                          <span class="badge badge-success">Verified</span>
+                        } @else if (lot.status === 'Bidding') {
+                          <span class="badge badge-info">Bidding</span>
+                        } @else {
+                          <span class="badge badge-warning">Pending</span>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article id="live-crud" class="surface-card">
+            <div class="surface-card-header">
+              <div>
+                <h3>Live PostgreSQL Records</h3>
+                <p class="text-xs text-muted">Connected to <code>GET / DELETE /api/items</code></p>
+              </div>
+              <span class="badge badge-success">{{ items().length }} row(s)</span>
+            </div>
+
+            @if (itemsError()) {
+              <p class="text-sm" style="color: var(--color-danger); margin-bottom: var(--space-3);">
+                {{ itemsError() }}
+              </p>
+            }
+
+            @if (itemsLoading()) {
+              <p class="text-sm text-muted">Loading records from PostgreSQL…</p>
+            } @else if (items().length === 0) {
+              <div class="empty-state">
+                <p class="font-medium">No live records yet</p>
+                <p class="text-sm text-muted" style="margin-top: 4px;">
+                  Use the Quick Entry panel on the right to save a row into PostgreSQL.
+                </p>
+              </div>
+            } @else {
+              <div class="table-wrap">
+                <table class="broker-table">
+                  <thead>
+                    <tr>
+                      <th>Title</th>
+                      <th>Description</th>
+                      <th>Created</th>
+                      <th class="col-num">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of items(); track item.id) {
+                      <tr>
+                        <td class="font-medium">{{ item.title }}</td>
+                        <td class="text-secondary">{{ item.description || '—' }}</td>
+                        <td class="text-xs text-muted tabular-nums">{{ item.createdAt | date: 'medium' }}</td>
+                        <td class="col-num">
+                          <button
+                            type="button"
+                            class="btn btn-danger btn-sm"
+                            (click)="deleteItem(item.id)"
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </article>
+        </div>
+
+        <!-- Right Column: Quick Live Entry Form + Connection Health Card -->
+        <aside class="flex flex-col gap-6">
+          <article class="surface-card">
+            <div class="surface-card-header">
+              <h3>Quick Live Entry</h3>
+              <span class="badge badge-info">POST /api/items</span>
+            </div>
+
+            <form class="flex flex-col gap-4" (ngSubmit)="addItem()">
+              <label class="field">
+                <span class="field-label">Lot / Item Title</span>
+                <input
+                  class="input"
+                  type="text"
+                  name="title"
+                  placeholder="e.g. Wheat Sharbati — 50 MT"
+                  [(ngModel)]="title"
+                  required
+                  maxlength="150"
+                />
+              </label>
+
+              <label class="field">
+                <span class="field-label">Notes / Grade Specs (optional)</span>
+                <textarea
+                  class="textarea"
+                  name="description"
+                  rows="3"
+                  placeholder="e.g. Indore mandi, Moisture 11.2%"
+                  [(ngModel)]="description"
+                  maxlength="1000"
+                ></textarea>
+              </label>
+
+              <button
+                type="submit"
+                class="btn btn-primary"
+                [disabled]="submitting() || !title.trim()"
+              >
+                {{ submitting() ? 'Saving to PostgreSQL…' : 'Save to Database' }}
+              </button>
+            </form>
+          </article>
+
+          <article class="surface-card surface-card-compact">
+            <div class="surface-card-header">
+              <h3>System Health</h3>
+              @if (health()?.status === 'ok') {
+                <span class="badge badge-success">Online</span>
+              } @else if (healthLoading()) {
+                <span class="badge badge-warning">Checking</span>
+              } @else {
+                <span class="badge badge-danger">Offline</span>
+              }
+            </div>
+
+            @if (health(); as status) {
+              <dl class="health-list">
+                <div>
+                  <dt>API</dt>
+                  <dd>{{ status.status }}</dd>
+                </div>
+                <div>
+                  <dt>Database</dt>
+                  <dd>{{ status.database }} ({{ status.databaseName || 'ocgc' }})</dd>
+                </div>
+                <div>
+                  <dt>Checked</dt>
+                  <dd class="tabular-nums">{{ status.timestamp | date: 'shortTime' }}</dd>
+                </div>
+              </dl>
+            } @else if (healthError()) {
+              <p class="text-sm" style="color: var(--color-danger);">{{ healthError() }}</p>
+            }
+          </article>
+        </aside>
+      </section>
+    </main>
+  </div>
+</div>
